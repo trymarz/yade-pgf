@@ -31,6 +31,9 @@ stages:
 
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
+  # yade-pgf: PgfCoupling builds the PgfDemBridge that porousGasificationFoam pins
+  # (PGF #354); CI fetches that commit. Keep it at PGF's submodules/PgfDemBridge.
+  PGFDEMBRIDGE_PIN: a0c549b980c1332534fbf41c1e8220770813fd1b
 
 # See: https://docs.gitlab.com/ee/ci/yaml/#retry
 # Skip repeats when:
@@ -167,9 +170,10 @@ variables:
     - export GCC_COLORS="error=01;31:warning=01;35:note=01;36:range1=04;32:range2=04;34:locus=93:quote=07;96:fixit-insert=92:fixit-delete=91:diff-filename=01;91:diff-hunk=33:diff-delete=31:diff-insert=32"
     - export CXXFLAGS="-fdiagnostics-color=always $CXXFLAGS"
     - echo $CXXFLAGS
+    - git init -q ../PgfDemBridge && git -C ../PgfDemBridge fetch -q --depth 1 https://github.com/trymarz/PgfDemBridge.git $PGFDEMBRIDGE_PIN && git -C ../PgfDemBridge checkout -q FETCH_HEAD
     - mkdir build && cd build
     - echo $EXTRA_CMAKE_ARGS
-    - cmake -DSUFFIX=-ci -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_INSTALL_PREFIX=../install  $EXTRA_CMAKE_ARGS -DPYTHON_VERSION=3 -DDISABLE_SAVE_TEMPS=1 ..
+    - cmake -DPGFDEMBRIDGE_DIR=$CI_PROJECT_DIR/../PgfDemBridge -DSUFFIX=-ci -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_VERBOSE_MAKEFILE=ON -DCMAKE_INSTALL_PREFIX=../install  $EXTRA_CMAKE_ARGS -DPYTHON_VERSION=3 -DDISABLE_SAVE_TEMPS=1 ..
     - export LINK_GOLD=$(case    $CI_PIPELINE_SOURCE in "merge_request_event") echo "20" ;; *) echo "10";; esac)
     - export LINK_REGULAR=$(case $CI_PIPELINE_SOURCE in "merge_request_event") echo "10" ;; *) echo "20";; esac)
     - ld --version
