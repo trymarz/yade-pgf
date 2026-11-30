@@ -6,7 +6,7 @@
 *************************************************************************/
 // Yade side of the porousGasificationFoam (PGF) coupling, protocol v2 (PGF #328).
 //
-// A thin adapter over PgfDemBridge::DemSide (extra/PgfDemBridge, built into this
+// A thin adapter over PgfDemBridge::DemSide (PGFDEMBRIDGE_DIR, built into this
 // plugin by PgfDemBridgeCore.cpp): the core owns the handshake, message layout,
 // neighbour graph, exchange and teardown; PGF's half is pgfDemCoupler.
 //   launch    one mpirun starts both programs; ranks below NDEM run yade, the
@@ -38,7 +38,7 @@
 #pragma GCC diagnostic ignored "-Wcast-function-type"
 #include <mpi.h>
 #pragma GCC diagnostic pop
-#include <extra/PgfDemBridge/src/PgfDemBridge.hpp>
+#include <PgfDemBridge.hpp>
 
 namespace yade { // Cannot have #include directive inside.
 

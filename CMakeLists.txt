@@ -1098,6 +1098,34 @@ IF(ENABLE_MPI)
 ELSE(ENABLE_MPI)
     SET (DISABLED_FEATS "${DISABLED_FEATS} MPI")
 ENDIF(ENABLE_MPI)
+
+# yade-pgf: pkg/openfoam (PgfCoupling) builds the PgfDemBridge core, which PGF
+# pins as its submodule submodules/PgfDemBridge (PGF #354): the only pin.
+# The bridge commit goes into the version (…-bridge-1a2b3c4), which pgf doctor
+# checks against PGF's pin; -DPGFDEMBRIDGE_COMMIT names it for a tree without .git.
+SET(PGFDEMBRIDGE_DIR "" CACHE PATH "PgfDemBridge checkout; required when the openfoam package builds with MPI (<PGF>/submodules/PgfDemBridge)")
+SET(PGFDEMBRIDGE_COMMIT "" CACHE STRING "PgfDemBridge commit, when PGFDEMBRIDGE_DIR is no git checkout")
+IF(ENABLE_MPI AND MPI_FOUND AND MPI4PY_FOUND AND NOT "openfoam" IN_LIST disabled_pkgs_list)
+  IF(NOT PGFDEMBRIDGE_DIR OR NOT EXISTS "${PGFDEMBRIDGE_DIR}/src/PgfDemBridge.hpp")
+    MESSAGE(FATAL_ERROR "PGFDEMBRIDGE_DIR='${PGFDEMBRIDGE_DIR}' has no src/PgfDemBridge.hpp. The openfoam package (PgfCoupling) needs the PgfDemBridge that porousGasificationFoam pins: pass -DPGFDEMBRIDGE_DIR=<PGF>/submodules/PgfDemBridge, after git submodule update --init submodules/PgfDemBridge in PGF.")
+  ENDIF()
+  INCLUDE_DIRECTORIES("${PGFDEMBRIDGE_DIR}/src")
+  IF(NOT PGFDEMBRIDGE_COMMIT AND EXISTS "${PGFDEMBRIDGE_DIR}/.git")
+    execute_process(
+      COMMAND git rev-parse --short=7 HEAD
+      WORKING_DIRECTORY "${PGFDEMBRIDGE_DIR}"
+      OUTPUT_VARIABLE PGFDEMBRIDGE_GIT
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      ERROR_QUIET
+    )
+  ELSE()
+    STRING(SUBSTRING "${PGFDEMBRIDGE_COMMIT}" 0 7 PGFDEMBRIDGE_GIT)
+  ENDIF()
+  IF(PGFDEMBRIDGE_GIT)
+    SET(YADE_VERSION "${YADE_VERSION}-bridge-${PGFDEMBRIDGE_GIT}")
+  ENDIF()
+  MESSAGE(STATUS "PgfDemBridge: ${PGFDEMBRIDGE_DIR} (${PGFDEMBRIDGE_GIT}); version ${YADE_VERSION}")
+ENDIF()
 #===============================================
 IF(ENABLE_TWOPHASEFLOW)
 	IF(ENABLE_PFVFLOW)
