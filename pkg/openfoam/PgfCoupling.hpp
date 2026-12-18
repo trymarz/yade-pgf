@@ -4,7 +4,7 @@
 *  This program is free software; it is licensed under the terms of the  *
 *  GNU General Public License v2 or later. See file LICENSE for details. *
 *************************************************************************/
-// Yade side of the porousGasificationFoam (PGF) coupling, protocol v2 (PGF #328).
+// Yade side of the porousGasificationFoam (PGF) coupling, protocol v3 (PGF #328, #493).
 //
 // A thin adapter over PgfDemBridge::DemSide (PGFDEMBRIDGE_DIR, built into this
 // plugin by PgfDemBridgeCore.cpp): the core owns the handshake, message layout,
@@ -13,9 +13,10 @@
 //             others porousGasificationFoam -parallel -mpi-split-by-appnum
 //             -mpi-threads. yade.mpy splits world (colour 3) at import.
 //   exchange  every dataExchangeInterval DEM steps, on every DEM rank: each
-//             owned coupled body's {pos, vel, lambda_} up, one value back:
-//             lambdaDot [m/s] (lambdaMode 0) or the apparentVolume factor r
-//             (lambdaMode 1); NaN if no OpenFOAM rank found the body.
+//             owned coupled body's {pos, vel, lambda_} up, {value, action}
+//             back: lambdaDot [m/s] (lambdaMode 0) or the apparentVolume
+//             factor r (lambdaMode 1), and an action code (0 keep, 1 remove:
+//             listed in removeRequests); NaN if no OpenFOAM rank found it.
 //   end       OpenFOAM's last step stops the DEM run; close() (yade.mpy calls
 //             it at exit) stops OpenFOAM if the DEM run ends first.
 #ifdef YADE_MPI
@@ -81,7 +82,7 @@ public:
 	std::vector<int> bodyList;
 
 	YADE_CLASS_BASE_DOC_ATTRS_CTOR_PY(PgfCoupling, GlobalEngine,
-	"Coupling with porousGasificationFoam (PGF #328, protocol v2, through PgfDemBridge). Sends each coupled body's position, velocity "
+	"Coupling with porousGasificationFoam (PGF #328, protocol v3, through PgfDemBridge). Sends each coupled body's position, velocity "
 	"and :yref:`State.lambda_` to the OpenFOAM ranks whose mesh box holds its centre, and applies the value of the rank that found it: "
 	"a rate set as :yref:`State.lambdaDot` (lambdaMode 0) or a factor multiplied into :yref:`State.lambda_` (lambdaMode 1). No "
 	"hydrodynamic force or torque is applied. Start both programs with one mpirun and import yade.mpy; OpenFOAM's last step stops "
@@ -91,6 +92,7 @@ public:
 	((Real, foamDeltaT, 0, Attr::readonly, "OpenFOAM deltaT from the last exchange."))
 	((long, dataExchangeInterval, 1, Attr::readonly, "DEM steps per exchange: foamDeltaT/O.dt (an exact integer in rate mode, #230)."))
 	((int, nLost, 0, Attr::readonly, "Bodies sent at the last exchange that no OpenFOAM rank found (this rank)."))
+	((std::vector<int>, removeRequests, std::vector<int>(), Attr::readonly, "Ids of this rank's bodies OpenFOAM asked to remove at the last exchange (their cell stopped being connected, PGF #493). The engine does not remove them: the script does, and should call eraseId for each."))
 	((bool, foamDone, false, Attr::readonly, "OpenFOAM ran its last step, or stopped; no further exchange happens."))
 	,
 	,
