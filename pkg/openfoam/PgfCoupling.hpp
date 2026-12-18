@@ -16,7 +16,7 @@
 //             owned coupled body's {pos, vel, lambda_} up, {value, action}
 //             back: lambdaDot [m/s] (lambdaMode 0) or the apparentVolume
 //             factor r (lambdaMode 1), and an action code (0 keep, 1 remove:
-//             listed in removeRequests); NaN if no OpenFOAM rank found it.
+//             stored in State.action); NaN if no OpenFOAM rank found it.
 //   end       OpenFOAM's last step stops the DEM run; close() (yade.mpy calls
 //             it at exit) stops OpenFOAM if the DEM run ends first.
 #ifdef YADE_MPI
@@ -92,7 +92,6 @@ public:
 	((Real, foamDeltaT, 0, Attr::readonly, "OpenFOAM deltaT from the last exchange."))
 	((long, dataExchangeInterval, 1, Attr::readonly, "DEM steps per exchange: foamDeltaT/O.dt (an exact integer in rate mode, #230)."))
 	((int, nLost, 0, Attr::readonly, "Bodies sent at the last exchange that no OpenFOAM rank found (this rank)."))
-	((std::vector<int>, removeRequests, std::vector<int>(), Attr::readonly, "Ids of this rank's bodies OpenFOAM asked to remove at the last exchange (their cell stopped being connected, PGF #493). The engine does not remove them: the script does, and should call eraseId for each."))
 	((bool, foamDone, false, Attr::readonly, "OpenFOAM ran its last step, or stopped; no further exchange happens."))
 	,
 	,

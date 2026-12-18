@@ -68,19 +68,17 @@ void PgfCoupling::gatherBodies()
 void PgfCoupling::apply()
 {
 	constexpr int sd = PgfDemBridge::strideDown;
-	removeRequests.clear();
 	for (std::size_t i = 0; i != sentIds.size(); ++i) {
 		const double value = values[sd * i];
 		if (std::isnan(value)) continue;
 		const double act = values[sd * i + 1];
-		if (act == double(PgfDemBridge::Action::remove)) {
-			removeRequests.push_back(sentIds[i]);
-		} else if (act != double(PgfDemBridge::Action::keep)) {
+		if (act != double(PgfDemBridge::Action::keep) and act != double(PgfDemBridge::Action::remove)) {
 			std::cerr << "PgfCoupling: unknown action code " << act << " for body " << sentIds[i] << " at iter " << scene->iter
 			          << std::endl;
 			MPI_Abort(MPI_COMM_WORLD, 1);
 		}
 		const shared_ptr<Body>& b = Body::byId(sentIds[i], scene);
+		b->state->action         = int(act);
 		if (lambdaMode == 1) {
 			if (value > 0) b->state->lambda_ *= value;
 			b->state->lambdaDot = 0.0;
